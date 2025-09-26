@@ -1,0 +1,69 @@
+import express from "express";
+import cors from "cors";
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// middleware
+app.use(cors());
+app.use(express.json());
+
+// in-memory "database"
+let todos = [
+  { id: 1, title: "learn express", done: false },
+  { id: 2, title: "test in postman", done: false }
+];
+let nextId = 3;
+
+// health check
+app.get("/", (req, res) => {
+  res.json({ status: "ok", message: "CSC560 API is running" });
+});
+
+// GET /api/v1/todos  -> list all
+app.get("/api/v1/todos", (req, res) => {
+  res.json(todos);
+});
+
+// GET /api/v1/todos/:id -> get one
+app.get("/api/v1/todos/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const todo = todos.find(t => t.id === id);
+  if (!todo) return res.status(404).json({ error: "Not found" });
+  res.json(todo);
+});
+
+// POST /api/v1/todos -> create
+app.post("/api/v1/todos", (req, res) => {
+  const { title, done = false } = req.body || {};
+  if (!title) return res.status(400).json({ error: "title is required" });
+  const todo = { id: nextId++, title, done: Boolean(done) };
+  todos.push(todo);
+  res.status(201).json(todo);
+});
+
+// PATCH /api/v1/todos/:id -> partial update
+app.patch("/api/v1/todos/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const idx = todos.findIndex(t => t.id === id);
+  if (idx === -1) return res.status(404).json({ error: "Not found" });
+
+  const { title, done } = req.body || {};
+  if (title !== undefined) todos[idx].title = title;
+  if (done !== undefined) todos[idx].done = Boolean(done);
+
+  res.json(todos[idx]);
+});
+
+// DELETE /api/v1/todos/:id -> delete
+app.delete("/api/v1/todos/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const before = todos.length;
+  todos = todos.filter(t => t.id !== id);
+  if (todos.length === before) return res.status(404).json({ error: "Not found" });
+  res.status(204).send(); // no content
+});
+
+app.listen(PORT, () => {
+  console.log(`Server listening on http://localhost:${PORT}`);
+});
